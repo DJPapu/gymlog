@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useRef, useState } from 'react'
 import { db, type ActivityLog, type FoodLog } from '../db/schema'
-import { apiFetch } from '../lib/api'
+import { BACKEND_ORIGIN } from '../lib/api'
 import { computeTargets } from '../lib/tdee'
 
 function fileToDataUrl(file: File, maxPx = 1024): Promise<string> {
@@ -40,6 +40,37 @@ interface GeminiEstimate {
   micronutrients: Record<string, number> | null
 }
 
+// In production, Cloudflare Pages proxies /api → Render with a hard 30-second timeout.
+// Render's free tier can take 30-60s to wake from sleep, and Gemini adds another 5-10s.
+// Calling Render directly bypasses the Cloudflare timeout. CORS is configured on the backend.
+const _DIRECT_BASE = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_URL as string | undefined ?? `http://${window.location.hostname}:8000`)
+  : BACKEND_ORIGIN
+const _SECRET = (import.meta.env.VITE_API_SECRET as string | undefined) ?? 'dev-local-user'
+
+async function _directPost<T>(path: string, body: unknown, timeoutMs = 180_000): Promise<T> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  let res: Response
+  try {
+    res = await fetch(`${_DIRECT_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${_SECRET}` },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
+  } catch (err) {
+    clearTimeout(timer)
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('El servidor tardó demasiado. Puede estar iniciándose (hasta 60s en la primera petición del día); espera y vuelve a intentarlo.')
+    }
+    throw new Error(`Error de red: ${err}`)
+  }
+  clearTimeout(timer)
+  if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`)
+  return res.json() as Promise<T>
+}
+
 async function estimateViaBackend(
   description: string,
   weightG?: number | null,
@@ -49,24 +80,21 @@ async function estimateViaBackend(
   for (const photo of photos ?? []) {
     photoUrls.push(await fileToDataUrl(photo))
   }
-  const data = await apiFetch<{
+  const data = await _directPost<{
     calories: number
     protein_g: number | null
     carbs_g: number | null
     fat_g: number | null
     micronutrients: Record<string, number> | null
-  }>('/nutrition/estimate', {
-    method: 'POST',
-    body: JSON.stringify({ description, weight_g: weightG ?? null, photos: photoUrls }),
-  }, photoUrls.length > 0 ? 180_000 : 90_000)
+  }>('/nutrition/estimate', { description, weight_g: weightG ?? null, photos: photoUrls })
   return { description: null, ...data }
 }
 
 async function estimateActivity(description: string, weightKg: number): Promise<number> {
-  const data = await apiFetch<{ calories_burned: number }>('/nutrition/estimate-activity', {
-    method: 'POST',
-    body: JSON.stringify({ description, weight_kg: weightKg }),
-  })
+  const data = await _directPost<{ calories_burned: number }>(
+    '/nutrition/estimate-activity',
+    { description, weight_kg: weightKg },
+  )
   return data.calories_burned
 }
 
