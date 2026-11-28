@@ -9,8 +9,8 @@ export async function onRequest(context) {
   const { request } = context
   const url = new URL(request.url)
 
-  // /api/sync/push → /sync/push
-  const backendPath = url.pathname.replace(/^\/api/, '') || '/'
+  // Pass the full path including /api prefix (backend routes are now at /api/*)
+  const backendPath = url.pathname || '/'
   const backendUrl = `${BACKEND}${backendPath}${url.search}`
 
   const headers = new Headers(request.headers)

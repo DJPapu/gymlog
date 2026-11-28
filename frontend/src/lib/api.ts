@@ -16,9 +16,7 @@ function getAuthHeaders(method = 'GET'): Record<string, string> {
 }
 
 export function wakeUpBackend(): void {
-  // Llama DIRECTAMENTE a Render (no por el proxy de Pages) con UA de navegador,
-  // así Cloudflare no aplica el Bot Management challenge que bloquea el proxy.
-  fetch(`${BACKEND_ORIGIN}/health`, { mode: 'no-cors' })
+  fetch(`${BACKEND_ORIGIN}/api/health`, { mode: 'no-cors' })
     .catch(() => { /* fire-and-forget */ })
 }
 

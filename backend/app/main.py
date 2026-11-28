@@ -1,19 +1,38 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.routing import APIRouter
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
 from app.routers import admin, exercises, nutrition, routines, sync
+
+# frontend/dist lives two levels above main.py (src/backend/app/main.py → src/frontend/dist)
+_FRONTEND_DIST = Path(__file__).parent.parent.parent / "frontend" / "dist"
+
+
+class _SPAFiles(StaticFiles):
+    """Serve index.html for any path that doesn't match a static file."""
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404:
+                return FileResponse(str(_FRONTEND_DIST / "index.html"))
+            raise
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cfg = Config("alembic.ini")
     command.upgrade(cfg, "head")
-    # Sync catalog on every deploy so new exercises land in DB automatically
     from app.scripts.import_catalog import main as import_catalog
     import_catalog()
     yield
@@ -27,16 +46,26 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["Authorization", "Content-Type"],
-    max_age=86400,  # cachear preflights 24h — una vez que pasa, no vuelve a preguntar
+    max_age=86400,
 )
 
-app.include_router(exercises.router)
-app.include_router(routines.router)
-app.include_router(sync.router)
-app.include_router(admin.router)
-app.include_router(nutrition.router)
+# All API routes grouped under /api so they don't conflict with frontend SPA routes.
+# The Cloudflare Pages proxy (functions/api/[[path]].js) forwards /api/* unchanged.
+api_router = APIRouter(prefix="/api")
+api_router.include_router(exercises.router)
+api_router.include_router(routines.router)
+api_router.include_router(sync.router)
+api_router.include_router(admin.router)
+api_router.include_router(nutrition.router)
 
 
-@app.get("/health")
+@api_router.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "version": "0.1.0"}
+
+
+app.include_router(api_router)
+
+# Serve the React SPA for all non-API paths (must be mounted AFTER the API router).
+if _FRONTEND_DIST.exists():
+    app.mount("/", _SPAFiles(directory=str(_FRONTEND_DIST), html=True), name="spa")
