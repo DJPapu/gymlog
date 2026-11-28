@@ -9,11 +9,8 @@ export default function Hoy() {
   const navigate = useNavigate()
 
   const activeRoutine = useLiveQuery(
-    () =>
-      user
-        ? db.routines.filter((r) => r.user_id === user.id && r.is_active && !r.deleted_at).first()
-        : undefined,
-    [user?.id],
+    () => db.routines.filter((r) => r.is_active && !r.deleted_at).first(),
+    [],
   )
 
   const days = useLiveQuery(

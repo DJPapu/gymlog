@@ -9,8 +9,8 @@ import { groupByMuscle } from '../lib/muscleGroups'
 export default function Rutinas() {
   const { user } = useAuth()
   const routines = useLiveQuery(
-    () => db.routines.filter((r) => r.user_id === user?.id && !r.deleted_at).toArray(),
-    [user?.id]
+    () => db.routines.filter((r) => !r.deleted_at).toArray(),
+    []
   )
   const [selected, setSelected] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)

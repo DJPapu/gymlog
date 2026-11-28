@@ -33,10 +33,10 @@ export default function Perfil() {
   const metrics = useLiveQuery(
     () =>
       db.body_metrics
-        .filter((m) => m.user_id === userId && !m.deleted_at)
+        .filter((m) => !m.deleted_at)
         .toArray()
         .then((arr) => arr.sort((a, b) => b.measured_at.localeCompare(a.measured_at))),
-    [userId],
+    [],
   )
 
   return (

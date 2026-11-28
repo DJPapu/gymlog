@@ -435,8 +435,8 @@ function AddToRoutineSheet({ exercise, onClose }: { exercise: Exercise; onClose:
   const [saving, setSaving] = useState(false)
 
   const routines = useLiveQuery(
-    () => db.routines.filter((r) => r.user_id === (user?.id ?? '') && !r.deleted_at).toArray(),
-    [user?.id],
+    () => db.routines.filter((r) => !r.deleted_at).toArray(),
+    [],
   )
   const allDays = useLiveQuery(() => db.routine_days.filter((d) => !d.deleted_at).toArray(), [])
 

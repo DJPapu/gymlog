@@ -214,7 +214,7 @@ function ExerciseCard({ sessionExercise: se, sessionId, routineDayId, isEditing,
   const latestMetric = useLiveQuery(
     () =>
       db.body_metrics
-        .filter((m) => m.user_id === userId && !m.deleted_at)
+        .filter((m) => !m.deleted_at)
         .toArray()
         .then((arr) => {
           arr.sort((a, b) => (a.measured_at < b.measured_at ? 1 : -1))
