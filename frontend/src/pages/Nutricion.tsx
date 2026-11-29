@@ -154,24 +154,28 @@ const MEAL_TEMPLATES: {
 }[] = [
   {
     label: 'Desayuno',
-    desc: 'Desayuno habitual',
+    // Café 180 ml + leche entera 70 ml + 2 huevos revueltos + 28 g pechuga de pollo asada
+    // (etiqueta: 125 kcal/26,8 g prot por 100 g) + 23 g queso Edam 40% (321 kcal/100 g) + ~50 g arándanos
+    desc: 'Desayuno habitual (café con leche, 2 huevos, pollo, queso Edam, arándanos)',
     meal: 'desayuno',
-    calories: 334, protein_g: 29.8, carbs_g: 9.3, fat_g: 19.2,
+    calories: 344, protein_g: 30, carbs_g: 11.4, fat_g: 19.3,
     micronutrients: {
-      iron_mg: 2.5, calcium_mg: 80, magnesium_mg: 25,
-      vitamin_d_mcg: 2.5, vitamin_b12_mcg: 1.2,
-      zinc_mg: 2.5, potassium_mg: 280, vitamin_c_mg: 2,
+      iron_mg: 2.3, calcium_mg: 325, magnesium_mg: 51,
+      vitamin_d_mcg: 2.3, vitamin_b12_mcg: 1.75,
+      zinc_mg: 2.9, potassium_mg: 490, vitamin_c_mg: 5.5,
     },
   },
   {
     label: 'Batido Proteico',
-    desc: 'Batido proteico',
+    // 1 cacito (35 g) whey isolate CFM (etiqueta: 134 kcal, 31,5 g prot) + 200 ml leche entera
+    // + 100 ml clara de huevo
+    desc: 'Batido proteico (35 g whey isolate + 200 ml leche entera + 100 ml claras)',
     meal: 'snack',
-    calories: 312, protein_g: 48.7, carbs_g: 10.7, fat_g: 8,
+    calories: 310, protein_g: 48.6, carbs_g: 10.7, fat_g: 8,
     micronutrients: {
-      iron_mg: 0.5, calcium_mg: 350, magnesium_mg: 40,
-      vitamin_d_mcg: 1.5, vitamin_b12_mcg: 1.0,
-      zinc_mg: 1.5, potassium_mg: 400, vitamin_c_mg: 2,
+      iron_mg: 0.5, calcium_mg: 400, magnesium_mg: 53,
+      vitamin_d_mcg: 0.1, vitamin_b12_mcg: 1.2,
+      zinc_mg: 1.0, potassium_mg: 610, vitamin_c_mg: 2,
     },
   },
   {
