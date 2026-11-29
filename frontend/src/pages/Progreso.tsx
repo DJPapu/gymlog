@@ -8,6 +8,7 @@ import {
 import { DeleteButton } from '../components/DeleteButton'
 import { db, type Session, type SessionExercise, type SetRecord } from '../db/schema'
 import { estimateCalories } from '../lib/calories'
+import { sync as runSync } from '../sync/engine'
 
 // ── Calorie Balance Chart ────────────────────────────────────────────────────
 
@@ -127,10 +128,22 @@ function CalorieBalanceChart() {
 // ── Main page ────────────────────────────────────────────────────────────────
 
 export default function Progreso() {
+  const [syncing, setSyncing] = useState(false)
+
+  async function fullSync() {
+    setSyncing(true)
+    try {
+      localStorage.removeItem('gymlog_last_pulled_at')
+      await runSync()
+    } catch { /* ignore */ } finally {
+      setSyncing(false)
+    }
+  }
+
   const sessions = useLiveQuery(
     () =>
       db.sessions
-        .filter((s) => !!s.ended_at && !s.deleted_at)
+        .filter((s) => !s.deleted_at)
         .toArray()
         .then((list) => {
           list.sort((a, b) => (b.started_at > a.started_at ? 1 : -1))
@@ -144,8 +157,15 @@ export default function Progreso() {
 
   return (
     <div className="flex flex-col h-full">
-      <header className="px-4 pt-4 pb-3">
+      <header className="px-4 pt-4 pb-3 flex items-center justify-between">
         <h2 className="text-xl font-bold text-gray-900">Progreso</h2>
+        <button
+          onClick={fullSync}
+          disabled={syncing}
+          className="text-xs text-indigo-500 disabled:opacity-40"
+        >
+          {syncing ? 'Sincronizando…' : '⟳ Sync completo'}
+        </button>
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
@@ -158,7 +178,7 @@ export default function Progreso() {
           <div className="text-center mt-16 space-y-2">
             <p className="text-4xl">🏋️</p>
             <p className="text-gray-500 text-sm">Aún no hay sesiones registradas.</p>
-            <p className="text-gray-400 text-xs">Completa tu primera sesión para ver el historial.</p>
+            <p className="text-gray-400 text-xs">Pulsa "⟳ Sync completo" para traer los datos del servidor.</p>
           </div>
         )}
         {sessions?.map((s) => (

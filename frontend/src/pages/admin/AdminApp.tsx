@@ -1,5 +1,4 @@
 import { Navigate, Route, Routes, Link, useLocation } from 'react-router-dom'
-import { useAuth } from '../../lib/auth'
 import { useSyncStatus } from '../../sync/useSyncStatus'
 import SyncBadge from '../../components/SyncBadge'
 import AdminRutinas from './AdminRutinas'
@@ -7,15 +6,7 @@ import AdminCatalogo from './AdminCatalogo'
 import AdminIA from './AdminIA'
 import AdminProgreso from './AdminProgreso'
 
-const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL as string | undefined
-
 export default function AdminApp() {
-  const { user } = useAuth()
-
-  if (!ADMIN_EMAIL || user?.email !== ADMIN_EMAIL) {
-    return <Navigate to="/" replace />
-  }
-
   return <AdminShell />
 }
 
