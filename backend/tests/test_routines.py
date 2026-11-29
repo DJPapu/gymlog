@@ -1,4 +1,4 @@
-from tests.conftest import TEST_USER_A, TEST_USER_B, auth
+from tests.conftest import TEST_USER_B, auth
 
 ROUTINE = {"name": "Mi rutina PPL"}
 DAY = {"name": "Día A – Empuje", "position": 0}

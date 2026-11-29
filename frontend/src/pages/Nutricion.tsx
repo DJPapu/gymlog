@@ -274,6 +274,8 @@ function AddFoodForm({
   const [photo2, setPhoto2] = useState<File | null>(null)
   const [usedAI, setUsedAI] = useState(false)
   const [micronutrients, setMicronutrients] = useState<Record<string, number> | null>(null)
+  // Descripción de la plantilla aplicada: si el usuario la cambia, sus micronutrientes ya no valen
+  const [templateDesc, setTemplateDesc] = useState<string | null>(null)
 
   const hasPhotos = photo1 !== null || photo2 !== null
   const canEstimate = hasPhotos || desc.trim().length > 0
@@ -288,6 +290,7 @@ function AddFoodForm({
     setWeightG('')
     setUsedAI(false)
     setMicronutrients(t.micronutrients ?? null)
+    setTemplateDesc(t.desc)
   }
 
   async function estimate() {
@@ -307,6 +310,7 @@ function AddFoodForm({
       if (res.carbs_g != null) setCarbsG(String(res.carbs_g))
       if (res.fat_g != null) setFatG(String(res.fat_g))
       if (res.micronutrients) setMicronutrients(res.micronutrients)
+      setTemplateDesc(null)
       setUsedAI(true)
     } catch (e) {
       setEstimateErr(e instanceof Error ? e.message : 'Error al estimar')
@@ -413,7 +417,13 @@ function AddFoodForm({
       <div className="flex gap-2">
         <input
           value={desc}
-          onChange={(e) => setDesc(e.target.value)}
+          onChange={(e) => {
+            setDesc(e.target.value)
+            if (templateDesc !== null && e.target.value.trim() !== templateDesc) {
+              setMicronutrients(null)
+              setTemplateDesc(null)
+            }
+          }}
           placeholder={hasPhotos ? 'Descripción opcional…' : 'Descripción (p.ej. 2 huevos revueltos)'}
           className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-indigo-400"
         />
@@ -798,13 +808,13 @@ function DayMicronutrients({ logs }: { logs: FoodLog[] | undefined }) {
               <div key={key}>
                 <div className="flex justify-between text-xs text-gray-500 mb-0.5">
                   <span>{meta.label}</span>
-                  <span className={over ? 'text-red-500 font-semibold' : ''}>
+                  <span className={over ? 'text-emerald-600 font-semibold' : ''}>
                     {display}<span className="text-gray-400">/{meta.target}{meta.unit}</span>
                   </span>
                 </div>
                 <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${over ? 'bg-red-400' : meta.color}`}
+                    className={`h-full rounded-full transition-all ${over ? 'bg-emerald-500' : meta.color}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>

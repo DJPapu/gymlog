@@ -11,6 +11,8 @@ import {
 import { DeleteButton } from '../components/DeleteButton'
 import { db, type BodyMetric, type Profile } from '../db/schema'
 import { useAuth } from '../lib/auth'
+import { apiFetch } from '../lib/api'
+import { clearSession } from '../lib/session'
 
 const SEX_OPTIONS = [
   { value: 'male' as const, label: 'Hombre' },
@@ -47,6 +49,7 @@ export default function Perfil() {
       <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-4">
         <PersonalDataSection userId={userId} profile={profile ?? null} />
         <BodyMetricsSection userId={userId} metrics={metrics ?? []} />
+        <SecuritySection />
       </div>
     </div>
   )
@@ -492,4 +495,49 @@ function calculateAge(birthDate: string): number {
   const m = today.getMonth() - birth.getMonth()
   if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
   return age
+}
+
+// ── Seguridad (Face ID) ─────────────────────────────────────────────────────
+
+function SecuritySection() {
+  const [devices, setDevices] = useState<{ id: string; device_name: string | null; last_used_at: string | null }[] | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    apiFetch<typeof devices>('/auth/devices').then(setDevices).catch(() => setDevices(null))
+  }, [])
+
+  async function logout() {
+    setBusy(true)
+    try {
+      await apiFetch('/auth/logout', { method: 'POST', body: '{}' })
+    } catch {
+      /* aunque falle la red, cerramos la sesión local */
+    }
+    clearSession()
+  }
+
+  return (
+    <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+      <h3 className="font-semibold text-gray-900">Seguridad</h3>
+      {devices && devices.length > 0 && (
+        <div className="text-xs text-gray-500 space-y-0.5">
+          <p className="font-medium text-gray-600">Dispositivos con Face ID / passkey</p>
+          {devices.map((d) => (
+            <p key={d.id}>
+              {d.device_name ?? 'Dispositivo'}
+              {d.last_used_at && ` · último uso ${new Date(d.last_used_at).toLocaleDateString('es-ES')}`}
+            </p>
+          ))}
+        </div>
+      )}
+      <button
+        onClick={logout}
+        disabled={busy}
+        className="w-full border border-gray-200 text-gray-700 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-50"
+      >
+        Cerrar sesión
+      </button>
+    </div>
+  )
 }

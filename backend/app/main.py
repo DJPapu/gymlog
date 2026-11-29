@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
-from app.routers import admin, exercises, nutrition, routines, sync
+from app.routers import admin, auth, exercises, nutrition, routines, sync
 
 # frontend/dist lives two levels above main.py (src/backend/app/main.py → src/frontend/dist)
 _FRONTEND_DIST = Path(__file__).parent.parent.parent / "frontend" / "dist"
@@ -59,6 +59,7 @@ app.add_middleware(
 # All API routes grouped under /api so they don't conflict with frontend SPA routes.
 # The Cloudflare Pages proxy (functions/api/[[path]].js) forwards /api/* unchanged.
 api_router = APIRouter(prefix="/api")
+api_router.include_router(auth.router)
 api_router.include_router(exercises.router)
 api_router.include_router(routines.router)
 api_router.include_router(sync.router)

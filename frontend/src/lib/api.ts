@@ -7,10 +7,12 @@ const API_URL = import.meta.env.DEV
   ? (import.meta.env.VITE_API_URL as string | undefined ?? `http://${window.location.hostname}:8000`)
   : '/api'
 
-const API_SECRET = (import.meta.env.VITE_API_SECRET as string | undefined) ?? 'dev-local-user'
+import { clearSession, getSessionToken } from './session'
 
-function getAuthHeaders(method = 'GET'): Record<string, string> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${API_SECRET}` }
+function getAuthHeaders(method = 'GET', withAuth = true): Record<string, string> {
+  const headers: Record<string, string> = {}
+  const token = withAuth ? getSessionToken() : null
+  if (token) headers.Authorization = `Bearer ${token}`
   if (method !== 'GET') headers['Content-Type'] = 'application/json'
   return headers
 }
@@ -20,9 +22,14 @@ export function wakeUpBackend(): void {
     .catch(() => { /* fire-and-forget */ })
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}, timeoutMs = 90_000): Promise<T> {
+export async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = 90_000,
+  withAuth = true,
+): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase()
-  const headers = getAuthHeaders(method)
+  const headers = getAuthHeaders(method, withAuth)
   const url = `${API_URL}${path}`
 
   const controller = new AbortController()
@@ -41,6 +48,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, timeoutM
     throw new Error(`Fetch failed (${url}): ${err}`)
   } finally {
     clearTimeout(timeoutId)
+  }
+  if (res.status === 401 && withAuth) {
+    // Sesión caducada o inválida: volver a la pantalla de login (Face ID)
+    clearSession()
   }
   if (!res.ok) {
     const text = await res.text()

@@ -30,9 +30,8 @@ App personal/familiar para planificar y registrar sesiones de gimnasio desde el 
 | Datos offline | **IndexedDB vía Dexie.js** como fuente de verdad local (`useLiveQuery`) | Offline-first real |
 | Backend | **Python 3.12 + FastAPI** + SQLAlchemy 2 + Alembic + Pydantic v2 | Stack habitual de Valentin |
 | Base de datos | **Supabase Postgres** (plan gratuito) | Postgres gestionado + Auth incluidos |
-| Auth | **Supabase Auth** (magic link por email). FastAPI valida el JWT | Multiusuario sin construir login propio |
-| Hosting backend | Render (free web service) | Gratis; ver limitaciones en §9 |
-| Hosting frontend | Cloudflare Pages (o Vercel/Netlify) — estático | Gratis, HTTPS (obligatorio para PWA) |
+| Auth | **Passkeys (WebAuthn)**: Face ID en iPhone, Windows Hello/Touch ID en PC. Router `app/routers/auth.py`; sesiones opacas en la tabla `auth_sessions` (solo se guarda el hash). Un solo usuario (`FIXED_USER_ID`). *(Supabase Auth se descartó)* | Seguro y sin contraseñas |
+| Hosting | Render (free web service). FastAPI sirve la API en `/api/*` **y** la SPA desde `frontend/dist` | Gratis; ver §9 y §14 |
 | Gráficos | Recharts | Simple en React |
 | Gestión deps Python | `uv` | Rápido, lockfile |
 | Catálogo de ejercicios | Valentin deja las fotos en `catalog/photos/inbox/`; **Claude Code las analiza en VS Code** → genera `catalog/exercises.json` → se importa con script | Sin IA en runtime: el análisis ocurre solo durante el desarrollo |
@@ -275,7 +274,10 @@ Músculos en español y en minúsculas, de esta lista cerrada: pectoral, dorsal,
 ```
 DATABASE_URL=postgresql+psycopg://...   # cadena del pooler de Supabase
 SUPABASE_URL=https://<proyecto>.supabase.co
-SUPABASE_JWT_SECRET=...                  # o validar con JWKS si el proyecto usa claves asimétricas
+FIXED_USER_ID=...                        # id del único usuario (en Render ya configurado)
+SETUP_CODE=...                           # código para registrar un dispositivo nuevo (Face ID)
+WEBAUTHN_ORIGINS=https://gymlog-5y6y.onrender.com,http://localhost:5173
+GEMINI_API_KEY=...
 CORS_ORIGINS=http://localhost:5173,https://<frontend>.pages.dev
 ```
 
@@ -296,9 +298,27 @@ VITE_API_URL=http://localhost:8000
 
 ---
 
+## 14. Despliegue en Render (LEER ANTES DE HACER PUSH)
+
+Configuración REAL del servicio en Render (el `render.yaml` NO se aplica, el servicio no es un Blueprint):
+- Root Directory: `backend/` → **solo los commits que tocan `backend/` disparan auto-deploy.**
+- Build Command: `pip install -r requirements.txt` → **Render NO compila el frontend.**
+- Start Command: `uv run --active python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+
+Por tanto:
+1. Tras cambiar `frontend/`: `cd frontend && npm run build` y commitear `frontend/dist` con `git add -f frontend/dist` (está en .gitignore). **Nunca dejar de trackear `frontend/dist`** o la web se queda sin interfaz.
+2. Tras añadir dependencias Python: regenerar `backend/requirements.txt` con `uv pip compile pyproject.toml -o requirements.txt` (Render instala desde ahí, no desde uv.lock).
+3. Si el commit solo toca `frontend/`, hay que lanzar "Manual Deploy → Deploy latest commit" en Render (o añadir `frontend/**` a Build Filters → Included Paths).
+4. Tras desplegar, la PWA necesita una recarga para que el service worker coja la versión nueva.
+
 ## Estado actual
 
-- Fase: **7 + 8 completas + mejoras post-deploy + Perfil**
+- Fase: **7 + 8 completas + mejoras post-deploy + Perfil + Nutrición + login con Face ID**
+- Último cambio (2026-11-29):
+  - **Login con passkeys (Face ID)**: pantalla `components/LoginScreen.tsx`; alta de dispositivo con `SETUP_CODE` (o `API_SECRET`). El token `dev-local-user` SOLO se acepta con BD SQLite local.
+  - **Sync**: `/sync/push` devuelve `failed`; el cliente solo borra de la outbox lo aplicado. `profiles` se busca por el `user_id` real.
+  - **Micronutrientes**: relleno con IA por lotes (`/admin/backfill-micronutrients`); suplementos diarios como base (`lib/supplements.ts` + `DAILY_SUPPLEMENTS` en `admin.py`).
+  - Tests: `uv run python -m pytest` (41 tests; incluye flujo completo de passkeys con autenticador simulado).
 - Último cambio (2026-11-10):
   - **Perfil**: pantalla nueva (tab 👤) con datos personales (nombre, altura, fecha nacimiento, sexo, objetivo) y mediciones corporales con historial y mini gráfico de peso.
   - `body_metrics` table (backend + Dexie v3) con sync LWW completo.

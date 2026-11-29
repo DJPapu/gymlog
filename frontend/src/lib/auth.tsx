@@ -1,5 +1,7 @@
 import type { User } from '@supabase/supabase-js'
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import LoginScreen from '../components/LoginScreen'
+import { AUTH_REQUIRED_EVENT, hasSession } from './session'
 
 interface AuthCtx {
   user: User
@@ -16,6 +18,16 @@ const FIXED_USER = {
 const AuthContext = createContext<AuthCtx>({ user: FIXED_USER, session: null, loading: false })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [loggedIn, setLoggedIn] = useState(hasSession())
+
+  useEffect(() => {
+    const onAuthRequired = () => setLoggedIn(hasSession())
+    window.addEventListener(AUTH_REQUIRED_EVENT, onAuthRequired)
+    return () => window.removeEventListener(AUTH_REQUIRED_EVENT, onAuthRequired)
+  }, [])
+
+  if (!loggedIn) return <LoginScreen onLoggedIn={() => setLoggedIn(true)} />
+
   return (
     <AuthContext.Provider value={{ user: FIXED_USER, session: null, loading: false }}>
       {children}

@@ -2,10 +2,8 @@
 Tests de la lógica de progresión.
 Mismos casos de test que el frontend (progression.ts).
 """
-import pytest
 from app.services.progression import (
     ProgressionInput,
-    ProgressionResult,
     SessionHistory,
     SetData,
     suggest_progression,

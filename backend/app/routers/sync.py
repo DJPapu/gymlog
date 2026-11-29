@@ -131,10 +131,15 @@ def sync_push(
                 if field in payload:
                     payload[field] = _parse_date(payload[field])
 
+            # Tablas cuya clave primaria es user_id (profiles): el cliente puede usar otro
+            # id local, así que se busca por el user_id real (el de la sesión).
+            pk_cols = [c.name for c in model_cls.__table__.primary_key.columns]
+            lookup_id = user_id if pk_cols == ["user_id"] else change.record_id
+
             # Savepoint por cambio: un error no contamina el resto de la sesión
             with db.begin_nested():
                 if change.op == "upsert":
-                    existing = db.get(model_cls, change.record_id)
+                    existing = db.get(model_cls, lookup_id)
                     incoming_ts = payload.get("updated_at")
 
                     if existing is None:
@@ -143,6 +148,11 @@ def sync_push(
                     else:
                         # Last-write-wins por updated_at
                         existing_ts = existing.updated_at
+                        # Normalizar a UTC (SQLite devuelve fechas sin zona horaria)
+                        if existing_ts is not None and existing_ts.tzinfo is None:
+                            existing_ts = existing_ts.replace(tzinfo=timezone.utc)
+                        if incoming_ts is not None and incoming_ts.tzinfo is None:
+                            incoming_ts = incoming_ts.replace(tzinfo=timezone.utc)
                         if (
                             incoming_ts is None
                             or existing_ts is None
@@ -153,7 +163,7 @@ def sync_push(
                                     setattr(existing, k, v)
 
                 elif change.op == "delete":
-                    existing = db.get(model_cls, change.record_id)
+                    existing = db.get(model_cls, lookup_id)
                     if existing:
                         existing.deleted_at = (
                             _parse_dt(payload.get("deleted_at")) or datetime.now(timezone.utc)
