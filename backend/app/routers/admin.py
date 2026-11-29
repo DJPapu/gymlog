@@ -25,6 +25,16 @@ from app.models import (
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+# Suplementos que el usuario toma cada día (2 cápsulas/perlas de cada uno), según etiqueta.
+# Mantener sincronizado con frontend/src/lib/supplements.ts.
+DAILY_SUPPLEMENTS = [
+    "Bisglicinato de magnesio (2 cápsulas): magnesio elemental 440 mg, vitamina C 80 mg, "
+    "vitamina B5 6 mg, vitamina B6 1,4 mg",
+    "L-teanina (2 cápsulas): L-teanina 800 mg, vitamina B6 1 mg, piperina 2 mg",
+    "Omega-3 aceite de pescado (2 perlas): 2000 mg de aceite, omega-3 600 mg "
+    "(EPA 360 mg, DHA 240 mg)",
+]
+
 DB = Annotated[Session, Depends(get_db)]
 
 
@@ -680,6 +690,11 @@ def _build_context(
         lines.append(f"  Objetivo: {goal_str}")
         if profile.height_cm:
             lines.append(f"  Altura: {profile.height_cm} cm")
+
+    # --- Daily supplements ---
+    lines.append("\n=== SUPLEMENTOS DIARIOS (se toman todos los días, no aparecen en los registros de comida) ===")
+    for sup in DAILY_SUPPLEMENTS:
+        lines.append(f"  - {sup}")
 
     # --- Active routine ---
     if routine_data:

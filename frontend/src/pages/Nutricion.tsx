@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { db, type ActivityLog, type FoodLog } from '../db/schema'
 import { apiFetch } from '../lib/api'
 import { computeTargets } from '../lib/tdee'
+import { DAILY_SUPPLEMENTS, supplementTotals } from '../lib/supplements'
 
 function fileToDataUrl(file: File, maxPx = 1024): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -748,8 +749,13 @@ function DayBalance({ date }: { date: string }) {
 function DayMicronutrients({ logs }: { logs: FoodLog[] | undefined }) {
   const [open, setOpen] = useState(false)
 
+  const supp = useMemo(() => supplementTotals(), [])
   const totals = useMemo(() => {
+    // Base diaria: suplementos que se toman todos los días
     const result: Partial<Record<MicroKey, number>> = {}
+    for (const key of Object.keys(MICRO_TARGETS) as MicroKey[]) {
+      if (supp[key]) result[key] = supp[key]
+    }
     for (const log of logs ?? []) {
       if (!log.micronutrients) continue
       for (const key of Object.keys(MICRO_TARGETS) as MicroKey[]) {
@@ -758,7 +764,7 @@ function DayMicronutrients({ logs }: { logs: FoodLog[] | undefined }) {
       }
     }
     return result
-  }, [logs])
+  }, [logs, supp])
 
   const hasAny = Object.values(totals).some((v) => v != null && v > 0)
 
@@ -805,6 +811,18 @@ function DayMicronutrients({ logs }: { logs: FoodLog[] | undefined }) {
               </div>
             )
           })}
+          <div className="col-span-2 mt-1 pt-3 border-t border-gray-100 text-xs text-gray-500 space-y-1">
+            <p className="font-semibold text-gray-600">Incluye suplementos diarios</p>
+            {DAILY_SUPPLEMENTS.map((s) => (
+              <p key={s.name}>
+                <span className="text-gray-700">{s.name}</span> ({s.dose})
+                {Object.keys(s.nutrients).length > 0 && (
+                  <> · {Object.entries(s.nutrients).map(([k, v]) => `${MICRO_TARGETS[k as MicroKey]?.label ?? k} ${v} ${MICRO_TARGETS[k as MicroKey]?.unit ?? ''}`).join(', ')}</>
+                )}
+                {s.extras.length > 0 && <> · {s.extras.join(', ')}</>}
+              </p>
+            ))}
+          </div>
         </div>
       )}
     </div>
