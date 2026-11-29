@@ -180,13 +180,27 @@ const MEAL_TEMPLATES: {
   },
   {
     label: 'Merienda',
-    desc: 'Café con leche (80ml café + 120ml leche entera) + banana',
+    // 100 ml café + 100 ml leche entera + 1 plátano mediano (~120 g sin piel)
+    desc: 'Café con leche (100 ml café + 100 ml leche entera) + 1 plátano',
     meal: 'snack',
-    calories: 187, protein_g: 5, carbs_g: 33, fat_g: 4.6,
+    calories: 173, protein_g: 4.5, carbs_g: 32.1, fat_g: 4,
     micronutrients: {
-      iron_mg: 0.5, calcium_mg: 150, magnesium_mg: 35,
-      vitamin_d_mcg: 0.5, vitamin_b12_mcg: 0.4,
-      zinc_mg: 0.5, potassium_mg: 580, vitamin_c_mg: 12,
+      iron_mg: 0.3, calcium_mg: 126, magnesium_mg: 50,
+      vitamin_d_mcg: 0.05, vitamin_b12_mcg: 0.45,
+      zinc_mg: 0.6, potassium_mg: 630, vitamin_c_mg: 11.4,
+    },
+  },
+  {
+    label: 'Batido Chocolate',
+    // 30 g whey (etiqueta por 100 g: 370 kcal, 76 g prot, 4,7 g grasa, 4,6 g HC)
+    // + 200 ml leche entera
+    desc: 'Batido de chocolate proteico (30 g whey chocolate + 200 ml leche entera)',
+    meal: 'snack',
+    calories: 239, protein_g: 29, carbs_g: 10.8, fat_g: 8.6,
+    micronutrients: {
+      iron_mg: 0.8, calcium_mg: 360, magnesium_mg: 47,
+      vitamin_d_mcg: 0.1, vitamin_b12_mcg: 1.1,
+      zinc_mg: 1.1, potassium_mg: 480, vitamin_c_mg: 2,
     },
   },
 ]
