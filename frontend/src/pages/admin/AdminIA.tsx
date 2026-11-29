@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { apiFetch } from '../../lib/api'
+import { apiFetch, wakeUpBackend } from '../../lib/api'
 
 type Section = { title: string; lines: string[] }
 
@@ -74,8 +74,11 @@ export default function AdminIA() {
     setBackfilling(true)
     setBackfillError(null)
     setBackfillResult(null)
+    wakeUpBackend()
+    // Small delay to let Render wake up before the actual request
+    await new Promise((r) => setTimeout(r, 3000))
     try {
-      const res = await apiFetch<BackfillResult>('/admin/backfill-micronutrients', { method: 'POST' }, 180_000)
+      const res = await apiFetch<BackfillResult>('/admin/backfill-micronutrients', { method: 'POST' }, 120_000)
       setBackfillResult(res)
     } catch (err) {
       setBackfillError(err instanceof Error ? err.message : 'Error')
@@ -236,7 +239,7 @@ export default function AdminIA() {
             <div>
               <p className="text-sm font-medium text-gray-900">Rellenar micronutrientes</p>
               <p className="text-xs text-gray-500 mt-0.5">
-                Estima con IA los micronutrientes de los alimentos sin datos. Procesa hasta 25 por vez; si quedan más, vuelve a ejecutar.
+                Estima con IA los micronutrientes de los alimentos sin datos. Procesa 5 por vez; si quedan más, vuelve a ejecutar.
               </p>
             </div>
             <button

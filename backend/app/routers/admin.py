@@ -754,7 +754,7 @@ _MICRO_SCHEMA = {
 
 @router.post("/backfill-micronutrients")
 def backfill_micronutrients(
-    limit: int = 25,
+    limit: int = 5,
     user_id: CurrentUser = "",
     db: DB = None,
 ) -> dict[str, Any]:
@@ -813,42 +813,34 @@ def backfill_micronutrients(
         prompt = f'Estima los micronutrientes de: "{log.description}"{weight_hint}'
         success = False
         for model in _BACKFILL_MODELS:
-            for attempt in range(2):
-                if attempt:
-                    time.sleep(3)
-                try:
-                    response = client.models.generate_content(
-                        model=model,
-                        contents=prompt,
-                        config=genai_types.GenerateContentConfig(
-                            system_instruction="Eres un nutricionista experto.",
-                            max_output_tokens=128,
-                            temperature=0,
-                            response_mime_type="application/json",
-                            response_schema=_MICRO_SCHEMA,
-                        ),
-                    )
-                    data = _json.loads(response.text)
-                    micro = {k: round(float(v), 2) for k, v in data.items() if v is not None}
-                    if micro:
-                        log.micronutrients = micro
-                        log.updated_at = now
-                        updated += 1
-                    success = True
-                    break
-                except Exception as exc:
-                    msg = str(exc)
-                    if any(x in msg for x in ("503", "UNAVAILABLE", "429")):
-                        continue  # retry
-                    if any(x in msg for x in ("404", "not found")):
-                        break  # try next model
-                    # other error — try next model
-                    break
-            if success:
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(
+                        system_instruction="Eres un nutricionista experto.",
+                        max_output_tokens=128,
+                        temperature=0,
+                        response_mime_type="application/json",
+                        response_schema=_MICRO_SCHEMA,
+                    ),
+                )
+                data = _json.loads(response.text)
+                micro = {k: round(float(v), 2) for k, v in data.items() if v is not None}
+                if micro:
+                    log.micronutrients = micro
+                    log.updated_at = now
+                    updated += 1
+                success = True
                 break
+            except Exception as exc:
+                msg = str(exc)
+                if any(x in msg for x in ("404", "not found")):
+                    continue  # model doesn't exist, try next
+                # any other error: try next model too
+                continue
         if not success:
             errors += 1
-        time.sleep(0.3)
 
     db.commit()
 
