@@ -749,8 +749,6 @@ _MICRO_SCHEMA = {
         "potassium_mg":    {"type": "number"},
         "vitamin_c_mg":    {"type": "number"},
     },
-    "required": ["iron_mg", "calcium_mg", "magnesium_mg", "vitamin_d_mcg",
-                 "vitamin_b12_mcg", "zinc_mg", "potassium_mg", "vitamin_c_mg"],
 }
 
 
@@ -795,34 +793,60 @@ def backfill_micronutrients(
     except ImportError as e:
         raise HTTPException(status_code=503, detail=f"google-genai no instalada: {e}") from e
 
+    _BACKFILL_MODELS = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+    ]
+
     client = genai.Client(api_key=settings.gemini_api_key)
     now = datetime.now(timezone.utc)
     updated = 0
     errors = 0
+    import json as _json
 
     for log in pending:
         weight_hint = f" ({int(log.weight_g)}g)" if log.weight_g else ""
         prompt = f'Estima los micronutrientes de: "{log.description}"{weight_hint}'
-        try:
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-                config=genai_types.GenerateContentConfig(
-                    system_instruction="Eres un nutricionista experto.",
-                    max_output_tokens=128,
-                    temperature=0,
-                    response_mime_type="application/json",
-                    response_schema=_MICRO_SCHEMA,
-                ),
-            )
-            import json as _json
-            data = _json.loads(response.text)
-            micro = {k: round(float(v), 2) for k, v in data.items() if v is not None}
-            if micro:
-                log.micronutrients = micro
-                log.updated_at = now
-                updated += 1
-        except Exception:
+        success = False
+        for model in _BACKFILL_MODELS:
+            for attempt in range(2):
+                if attempt:
+                    time.sleep(3)
+                try:
+                    response = client.models.generate_content(
+                        model=model,
+                        contents=prompt,
+                        config=genai_types.GenerateContentConfig(
+                            system_instruction="Eres un nutricionista experto.",
+                            max_output_tokens=128,
+                            temperature=0,
+                            response_mime_type="application/json",
+                            response_schema=_MICRO_SCHEMA,
+                        ),
+                    )
+                    data = _json.loads(response.text)
+                    micro = {k: round(float(v), 2) for k, v in data.items() if v is not None}
+                    if micro:
+                        log.micronutrients = micro
+                        log.updated_at = now
+                        updated += 1
+                    success = True
+                    break
+                except Exception as exc:
+                    msg = str(exc)
+                    if any(x in msg for x in ("503", "UNAVAILABLE", "429")):
+                        continue  # retry
+                    if any(x in msg for x in ("404", "not found")):
+                        break  # try next model
+                    # other error — try next model
+                    break
+            if success:
+                break
+        if not success:
             errors += 1
         time.sleep(0.3)
 
