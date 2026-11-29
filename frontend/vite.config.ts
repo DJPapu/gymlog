@@ -34,9 +34,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         runtimeCaching: [
           {
-            // Backend: NetworkOnly solo para GET (pull).
-            // Los POST (push) usan XHR desde api.ts, que el SW no intercepta.
-            urlPattern: /^https:\/\/gymlog-5y6y\.onrender\.com\/.*/i,
+            // Solo rutas /api/*: siempre red, nunca caché.
+            // Las rutas SPA (/admin/ia, etc.) las sirve el precache, no este handler.
+            urlPattern: /^https:\/\/gymlog-5y6y\.onrender\.com\/api\/.*/i,
             handler: 'NetworkOnly',
           },
           {
