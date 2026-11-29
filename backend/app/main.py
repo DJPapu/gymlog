@@ -22,10 +22,17 @@ class _SPAFiles(StaticFiles):
 
     async def get_response(self, path: str, scope):
         try:
-            return await super().get_response(path, scope)
+            resp = await super().get_response(path, scope)
+            # Prevent browsers from caching index.html so they always get
+            # the latest version after a deploy.
+            if path in ("", ".", "index.html"):
+                resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            return resp
         except StarletteHTTPException as exc:
             if exc.status_code == 404:
-                return FileResponse(str(_FRONTEND_DIST / "index.html"))
+                resp = FileResponse(str(_FRONTEND_DIST / "index.html"))
+                resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+                return resp
             raise
 
 
@@ -61,7 +68,7 @@ api_router.include_router(nutrition.router)
 
 @api_router.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "version": "0.1.0"}
+    return {"status": "ok", "version": "0.3.0"}
 
 
 app.include_router(api_router)
