@@ -149,24 +149,40 @@ function MacroBar({
 const MEAL_TEMPLATES: {
   label: string; desc: string; meal: Meal
   calories: number; protein_g: number; carbs_g: number; fat_g: number
+  micronutrients?: Record<string, number>
 }[] = [
   {
     label: 'Desayuno',
     desc: 'Desayuno habitual',
     meal: 'desayuno',
     calories: 334, protein_g: 29.8, carbs_g: 9.3, fat_g: 19.2,
+    micronutrients: {
+      iron_mg: 2.5, calcium_mg: 80, magnesium_mg: 25,
+      vitamin_d_mcg: 2.5, vitamin_b12_mcg: 1.2,
+      zinc_mg: 2.5, potassium_mg: 280, vitamin_c_mg: 2,
+    },
   },
   {
     label: 'Batido Proteico',
     desc: 'Batido proteico',
     meal: 'snack',
     calories: 312, protein_g: 48.7, carbs_g: 10.7, fat_g: 8,
+    micronutrients: {
+      iron_mg: 0.5, calcium_mg: 350, magnesium_mg: 40,
+      vitamin_d_mcg: 1.5, vitamin_b12_mcg: 1.0,
+      zinc_mg: 1.5, potassium_mg: 400, vitamin_c_mg: 2,
+    },
   },
   {
     label: 'Merienda',
     desc: 'Café con leche (80ml café + 120ml leche entera) + banana',
     meal: 'snack',
     calories: 187, protein_g: 5, carbs_g: 33, fat_g: 4.6,
+    micronutrients: {
+      iron_mg: 0.5, calcium_mg: 150, magnesium_mg: 35,
+      vitamin_d_mcg: 0.5, vitamin_b12_mcg: 0.4,
+      zinc_mg: 0.5, potassium_mg: 580, vitamin_c_mg: 12,
+    },
   },
 ]
 
@@ -270,7 +286,7 @@ function AddFoodForm({
     setFatG(String(t.fat_g))
     setWeightG('')
     setUsedAI(false)
-    setMicronutrients(null)
+    setMicronutrients(t.micronutrients ?? null)
   }
 
   async function estimate() {

@@ -7,7 +7,6 @@ import {
 } from 'recharts'
 import { DeleteButton } from '../components/DeleteButton'
 import { db, type Session, type SessionExercise, type SetRecord } from '../db/schema'
-import { useAuth } from '../lib/auth'
 import { estimateCalories } from '../lib/calories'
 
 // ── Calorie Balance Chart ────────────────────────────────────────────────────
@@ -128,18 +127,16 @@ function CalorieBalanceChart() {
 // ── Main page ────────────────────────────────────────────────────────────────
 
 export default function Progreso() {
-  const { user } = useAuth()
-
   const sessions = useLiveQuery(
     () =>
       db.sessions
-        .filter((s) => s.user_id === (user?.id ?? '') && !!s.ended_at && !s.deleted_at)
+        .filter((s) => !!s.ended_at && !s.deleted_at)
         .toArray()
         .then((list) => {
           list.sort((a, b) => (b.started_at > a.started_at ? 1 : -1))
           return list
         }),
-    [user?.id],
+    [],
   )
 
   const allDays = useLiveQuery(() => db.routine_days.toArray(), [])

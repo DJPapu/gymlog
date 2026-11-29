@@ -43,8 +43,8 @@ function fmtDate(iso: string) {
 
 function StatsPanel({ userId }: { userId: string }) {
   const sessions = useLiveQuery(
-    () => db.sessions.filter((s) => s.user_id === userId && !s.deleted_at).toArray(),
-    [userId],
+    () => db.sessions.filter((s) => !s.deleted_at).toArray(),
+    [],
   )
   const exercises = useLiveQuery(() => db.exercises.filter((e) => !e.deleted_at).toArray(), [])
   const [selectedExId, setSelectedExId] = useState<string>('')
@@ -414,7 +414,7 @@ function MuscleVolumeChart({ userId }: { userId: string }) {
   const data = useLiveQuery(async () => {
     const since = new Date(Date.now() - 28 * 86_400_000)
     const sessions = await db.sessions
-      .filter((s) => s.user_id === userId && !s.deleted_at && new Date(s.started_at) >= since)
+      .filter((s) => !s.deleted_at && new Date(s.started_at) >= since)
       .toArray()
     const muscleVol: Record<string, number> = {}
     for (const s of sessions) {
@@ -469,7 +469,7 @@ function MuscleVolumeChart({ userId }: { userId: string }) {
 
 function E1RMChart({ exerciseId, userId }: { exerciseId: string; userId: string }) {
   const data = useLiveQuery(async () => {
-    const sessions = await db.sessions.filter((s) => s.user_id === userId && !s.deleted_at).toArray()
+    const sessions = await db.sessions.filter((s) => !s.deleted_at).toArray()
     const points: { date: string; e1rm: number | null; maxKg: number }[] = []
     let sessionsWithExercise = 0
 
