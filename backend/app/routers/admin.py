@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, select, text
+from sqlalchemy import Text, cast, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser
@@ -752,37 +752,64 @@ _MICRO_SCHEMA = {
 }
 
 
+_BACKFILL_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.6-flash",
+    "gemini-3.7-flash",
+    "gemini-3.8-flash",
+]
+_BACKFILL_CALL_TIMEOUT_MS = 30_000  # timeout de cada llamada a Gemini
+_BACKFILL_BUDGET_S = 50  # no empezar otra llamada pasado este tiempo
+_backfill_preferred_model: str | None = None  # último modelo que funcionó
+
+_BACKFILL_BATCH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"i": {"type": "integer"}, **_MICRO_SCHEMA["properties"]},
+                "required": ["i"],
+            },
+        },
+    },
+    "required": ["items"],
+}
+
+
 @router.post("/backfill-micronutrients")
 def backfill_micronutrients(
-    limit: int = 5,
+    limit: int = 10,
     user_id: CurrentUser = "",
     db: DB = None,
 ) -> dict[str, Any]:
-    """Estimate micronutrients for food_logs that have none, using Gemini."""
-    pending = list(
-        db.execute(
-            select(FoodLog)
-            .where(
-                FoodLog.user_id == user_id,
-                FoodLog.micronutrients.is_(None),
-                FoodLog.deleted_at.is_(None),
-            )
-            .order_by(FoodLog.updated_at.asc())
-            .limit(limit)
-        ).scalars()
-    )
+    """Estima con Gemini los micronutrientes de los food_logs que no los tienen.
 
-    # Count total remaining (before processing)
+    Hace UNA llamada por lote (no una por alimento), con timeout por llamada y un
+    presupuesto total de tiempo, para responder siempre antes del timeout del cliente.
+    Si quedan pendientes, el cliente vuelve a llamar.
+    """
+    global _backfill_preferred_model
+    import json as _json
+
+    limit = max(1, min(limit, 20))
+    pending_filter = (
+        FoodLog.user_id == user_id,
+        # Sin datos = NULL de SQL o el valor JSON `null` (lo que guarda el sync si el
+        # cliente envía micronutrients: null). Antes este segundo caso nunca se rellenaba.
+        or_(FoodLog.micronutrients.is_(None), cast(FoodLog.micronutrients, Text) == "null"),
+        FoodLog.deleted_at.is_(None),
+    )
     total_pending = db.execute(
-        select(func.count()).select_from(FoodLog).where(
-            FoodLog.user_id == user_id,
-            FoodLog.micronutrients.is_(None),
-            FoodLog.deleted_at.is_(None),
-        )
+        select(func.count()).select_from(FoodLog).where(*pending_filter)
     ).scalar_one()
 
-    if not pending:
-        return {"processed": 0, "updated": 0, "errors": 0, "remaining": 0}
+    if not total_pending:
+        return {"processed": 0, "updated": 0, "errors": 0, "remaining": 0,
+                "model": None, "last_error": None}
 
     if not settings.gemini_api_key:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY no configurada.")
@@ -793,60 +820,92 @@ def backfill_micronutrients(
     except ImportError as e:
         raise HTTPException(status_code=503, detail=f"google-genai no instalada: {e}") from e
 
-    _BACKFILL_MODELS = [
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemini-3.5-flash",
-        "gemini-3.6-flash",
-        "gemini-3.7-flash",
-        "gemini-3.8-flash",
-    ]
+    pending = list(
+        db.execute(
+            select(FoodLog).where(*pending_filter).order_by(FoodLog.updated_at.asc()).limit(limit)
+        ).scalars()
+    )
 
-    client = genai.Client(api_key=settings.gemini_api_key)
-    now = datetime.now(timezone.utc)
+    lines = []
+    for i, log in enumerate(pending):
+        weight_hint = f" ({int(log.weight_g)} g)" if log.weight_g else ""
+        lines.append(f'{i}. "{log.description}"{weight_hint}')
+    prompt = (
+        "Estima los micronutrientes de cada alimento de la lista (para la cantidad indicada "
+        "o, si no la hay, una ración típica). Devuelve un elemento por alimento con su número "
+        "en el campo 'i'.\n" + "\n".join(lines)
+    )
+
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=genai_types.HttpOptions(timeout=_BACKFILL_CALL_TIMEOUT_MS),
+    )
+    models = list(_BACKFILL_MODELS)
+    if _backfill_preferred_model in models:
+        models.remove(_backfill_preferred_model)
+        models.insert(0, _backfill_preferred_model)
+
+    deadline = time.monotonic() + _BACKFILL_BUDGET_S
+    data: dict[str, Any] | None = None
+    used_model: str | None = None
+    last_error: str | None = None
+
+    for model in models:
+        if time.monotonic() > deadline:
+            last_error = f"{last_error} | tiempo agotado" if last_error else "tiempo agotado"
+            break
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=genai_types.GenerateContentConfig(
+                    system_instruction="Eres un nutricionista experto.",
+                    # Holgado: los modelos 3.x gastan parte en razonamiento y con 128
+                    # el JSON llegaba cortado.
+                    max_output_tokens=8192,
+                    temperature=0,
+                    response_mime_type="application/json",
+                    response_schema=_BACKFILL_BATCH_SCHEMA,
+                ),
+            )
+            if not response.text:
+                reason = None
+                if response.candidates:
+                    reason = getattr(response.candidates[0], "finish_reason", None)
+                raise ValueError(f"respuesta vacía (finish_reason={reason})")
+            data = _json.loads(response.text)
+            used_model = model
+            break
+        except Exception as exc:  # noqa: BLE001
+            last_error = f"{model}: {str(exc)[:300]}"
+            continue
+
     updated = 0
-    errors = 0
-    import json as _json
-
-    for log in pending:
-        weight_hint = f" ({int(log.weight_g)}g)" if log.weight_g else ""
-        prompt = f'Estima los micronutrientes de: "{log.description}"{weight_hint}'
-        success = False
-        for model in _BACKFILL_MODELS:
-            try:
-                response = client.models.generate_content(
-                    model=model,
-                    contents=prompt,
-                    config=genai_types.GenerateContentConfig(
-                        system_instruction="Eres un nutricionista experto.",
-                        max_output_tokens=128,
-                        temperature=0,
-                        response_mime_type="application/json",
-                        response_schema=_MICRO_SCHEMA,
-                    ),
-                )
-                data = _json.loads(response.text)
-                micro = {k: round(float(v), 2) for k, v in data.items() if v is not None}
-                if micro:
-                    log.micronutrients = micro
-                    log.updated_at = now
-                    updated += 1
-                success = True
-                break
-            except Exception as exc:
-                msg = str(exc)
-                if any(x in msg for x in ("404", "not found")):
-                    continue  # model doesn't exist, try next
-                # any other error: try next model too
+    if data is not None:
+        _backfill_preferred_model = used_model
+        now = datetime.now(timezone.utc)
+        micro_keys = _MICRO_SCHEMA["properties"].keys()
+        for item in data.get("items", []):
+            idx = item.get("i")
+            if not isinstance(idx, int) or not 0 <= idx < len(pending):
                 continue
-        if not success:
-            errors += 1
-
-    db.commit()
+            log = pending[idx]
+            micro = {
+                k: round(float(v), 2)
+                for k, v in item.items()
+                if k in micro_keys and isinstance(v, (int, float))
+            }
+            if micro and not log.micronutrients:
+                log.micronutrients = micro
+                log.updated_at = now
+                updated += 1
+        db.commit()
 
     return {
         "processed": len(pending),
         "updated": updated,
-        "errors": errors,
+        "errors": len(pending) - updated,
         "remaining": max(0, total_pending - updated),
+        "model": used_model,
+        "last_error": None if data is not None else last_error,
     }

@@ -14,9 +14,16 @@ class SyncPushRequest(BaseModel):
     changes: list[SyncChange]
 
 
+class FailedChange(BaseModel):
+    table: str
+    record_id: str
+
+
 class SyncPushResponse(BaseModel):
     applied: int
     errors: list[str] = []
+    # Cambios que NO se guardaron: el cliente debe dejarlos en su outbox para reintentar.
+    failed: list[FailedChange] = []
 
 
 class SyncPullResponse(BaseModel):

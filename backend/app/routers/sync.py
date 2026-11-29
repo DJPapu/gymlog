@@ -20,7 +20,7 @@ from app.models import (
     SessionExercise,
     Set,
 )
-from app.schemas.sync import SyncPushRequest, SyncPushResponse, SyncPullResponse
+from app.schemas.sync import FailedChange, SyncPushRequest, SyncPushResponse, SyncPullResponse
 
 router = APIRouter(prefix="/sync", tags=["sync"])
 
@@ -100,6 +100,7 @@ def sync_push(
 ) -> SyncPushResponse:
     applied = 0
     errors: list[str] = []
+    failed: list[FailedChange] = []
 
     # Orden topológico: padres antes que hijos para no violar FKs durante el flush
     sorted_changes = sorted(
@@ -112,6 +113,7 @@ def sync_push(
             model_cls = _TABLE_MAP.get(change.table)
             if model_cls is None:
                 errors.append(f"tabla desconocida: {change.table}")
+                failed.append(FailedChange(table=change.table, record_id=change.record_id))
                 continue
 
             payload = dict(change.payload)
@@ -161,14 +163,18 @@ def sync_push(
 
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{change.table}/{change.record_id}: {exc!s}")
+            failed.append(FailedChange(table=change.table, record_id=change.record_id))
 
     try:
         db.commit()
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         errors.append(f"commit error: {exc!s}")
+        # No se ha guardado nada: todos los cambios deben reintentarse.
+        applied = 0
+        failed = [FailedChange(table=c.table, record_id=c.record_id) for c in body.changes]
 
-    return SyncPushResponse(applied=applied, errors=errors)
+    return SyncPushResponse(applied=applied, errors=errors, failed=failed)
 
 
 @router.get("/pull", response_model=SyncPullResponse)

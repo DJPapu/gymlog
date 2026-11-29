@@ -42,7 +42,14 @@ function renderLine(line: string, i: number) {
 }
 
 type AdjustResult = { updated: { exercise: string; old_kg: number | null; new_kg: number }[]; skipped: { exercise: string; reason: string }[] }
-type BackfillResult = { processed: number; updated: number; errors: number; remaining: number }
+type BackfillResult = {
+  processed: number
+  updated: number
+  errors: number
+  remaining: number
+  model?: string | null
+  last_error?: string | null
+}
 
 export default function AdminIA() {
   const [loading, setLoading] = useState(false)
@@ -77,9 +84,26 @@ export default function AdminIA() {
     wakeUpBackend()
     // Small delay to let Render wake up before the actual request
     await new Promise((r) => setTimeout(r, 3000))
+    // Procesa por lotes hasta terminar. Cada llamada responde en < ~80 s (el backend
+    // tiene un presupuesto de tiempo), así que nunca choca con el timeout del cliente.
+    const total: BackfillResult = { processed: 0, updated: 0, errors: 0, remaining: 0 }
     try {
-      const res = await apiFetch<BackfillResult>('/admin/backfill-micronutrients', { method: 'POST' }, 120_000)
-      setBackfillResult(res)
+      for (let round = 0; round < 20; round++) {
+        const res = await apiFetch<BackfillResult>(
+          '/admin/backfill-micronutrients?limit=10',
+          { method: 'POST' },
+          100_000,
+        )
+        total.processed += res.processed
+        total.updated += res.updated
+        total.remaining = res.remaining
+        total.errors = res.updated === 0 ? res.errors : 0
+        total.model = res.model ?? total.model
+        total.last_error = res.last_error ?? null
+        setBackfillResult({ ...total })
+        // Fin: no queda nada, o este lote no avanzó (evita bucles con errores).
+        if (res.remaining === 0 || res.updated === 0) break
+      }
     } catch (err) {
       setBackfillError(err instanceof Error ? err.message : 'Error')
     } finally {
@@ -239,7 +263,7 @@ export default function AdminIA() {
             <div>
               <p className="text-sm font-medium text-gray-900">Rellenar micronutrientes</p>
               <p className="text-xs text-gray-500 mt-0.5">
-                Estima con IA los micronutrientes de los alimentos sin datos. Procesa 5 por vez; si quedan más, vuelve a ejecutar.
+                Estima con IA los micronutrientes de los alimentos sin datos. Procesa por lotes hasta terminar.
               </p>
             </div>
             <button
@@ -257,9 +281,12 @@ export default function AdminIA() {
 
           {backfillResult && (
             <div className="mt-3 text-xs text-gray-600 space-y-0.5">
-              <p>✓ Actualizados: <span className="font-semibold text-gray-800">{backfillResult.updated}</span> de {backfillResult.processed} procesados</p>
+              <p>✓ Actualizados: <span className="font-semibold text-gray-800">{backfillResult.updated}</span>{backfillResult.model ? ` (${backfillResult.model})` : ''}</p>
               {backfillResult.errors > 0 && (
-                <p className="text-amber-600">⚠ Errores: {backfillResult.errors}</p>
+                <p className="text-amber-600">⚠ Sin estimar en el último lote: {backfillResult.errors}</p>
+              )}
+              {backfillResult.last_error && (
+                <p className="text-red-600 break-words">Error IA: {backfillResult.last_error}</p>
               )}
               {backfillResult.remaining > 0 ? (
                 <p className="text-indigo-600">↻ Quedan {backfillResult.remaining} pendientes — vuelve a ejecutar</p>

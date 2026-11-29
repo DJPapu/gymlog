@@ -6,6 +6,7 @@ const PULL_KEY = 'gymlog_last_pulled_at'
 interface PushResponse {
   applied: number
   errors: string[]
+  failed?: { table: string; record_id: string }[]
 }
 
 interface PullResponse {
@@ -39,7 +40,13 @@ export async function syncPush(): Promise<number> {
     }),
   })
 
-  await db.outbox.bulkDelete(entries.map((e) => e.id!))
+  // Solo se quitan de la outbox los cambios que el servidor guardó. Los que fallaron
+  // se quedan para reintentarlos en la próxima sincronización (antes se perdían).
+  const failedKeys = new Set((resp.failed ?? []).map((f) => `${f.table}/${f.record_id}`))
+  const doneIds = entries
+    .filter((e) => !failedKeys.has(`${e.table}/${e.record_id}`))
+    .map((e) => e.id!)
+  await db.outbox.bulkDelete(doneIds)
 
   if (resp.errors.length > 0) {
     // Guardamos los errores para diagnóstico visible en la UI
