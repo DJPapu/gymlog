@@ -171,15 +171,15 @@ const MEAL_TEMPLATES: {
     },
     ingredients: [
       { name: 'Café con leche (70 ml leche entera)', calories: 50, protein_g: 1.7, carbs_g: 3.3, fat_g: 2.6,
-        micronutrients: { calcium_mg: 85, potassium_mg: 100, vitamin_b12_mcg: 0.35 } },
+        micronutrients: { iron_mg: 0.02, calcium_mg: 88, magnesium_mg: 21, vitamin_d_mcg: 0.03, vitamin_b12_mcg: 0.3, zinc_mg: 0.3, potassium_mg: 193, vitamin_c_mg: 0.5 } },
       { name: '2 huevos revueltos', calories: 158, protein_g: 14.6, carbs_g: 0.7, fat_g: 11.0,
-        micronutrients: { iron_mg: 1.8, vitamin_d_mcg: 2.2, vitamin_b12_mcg: 1.1, zinc_mg: 1.3, potassium_mg: 170, magnesium_mg: 15 } },
+        micronutrients: { iron_mg: 1.9, calcium_mg: 62, magnesium_mg: 13, vitamin_d_mcg: 2.2, vitamin_b12_mcg: 1.0, zinc_mg: 1.4, potassium_mg: 152 } },
       { name: '28 g pechuga de pollo asada', calories: 35, protein_g: 7.5, carbs_g: 0, fat_g: 0.4,
-        micronutrients: { zinc_mg: 0.5, potassium_mg: 100, magnesium_mg: 8 } },
+        micronutrients: { iron_mg: 0.1, calcium_mg: 4, magnesium_mg: 7, vitamin_b12_mcg: 0.1, zinc_mg: 0.2, potassium_mg: 90 } },
       { name: '23 g queso Edam 40%', calories: 74, protein_g: 5.8, carbs_g: 0.4, fat_g: 5.3,
-        micronutrients: { calcium_mg: 170, zinc_mg: 0.9, vitamin_b12_mcg: 0.25, potassium_mg: 30, magnesium_mg: 5 } },
+        micronutrients: { iron_mg: 0.1, calcium_mg: 168, magnesium_mg: 7, vitamin_d_mcg: 0.05, vitamin_b12_mcg: 0.35, zinc_mg: 0.9, potassium_mg: 18 } },
       { name: '50 g arándanos', calories: 27, protein_g: 0.4, carbs_g: 7.0, fat_g: 0,
-        micronutrients: { vitamin_c_mg: 5.5, potassium_mg: 60, iron_mg: 0.3, magnesium_mg: 3 } },
+        micronutrients: { iron_mg: 0.15, calcium_mg: 3, magnesium_mg: 3, zinc_mg: 0.1, potassium_mg: 39, vitamin_c_mg: 5 } },
     ],
   },
   {
@@ -194,11 +194,11 @@ const MEAL_TEMPLATES: {
     },
     ingredients: [
       { name: '35 g whey isolate CFM', calories: 134, protein_g: 31.5, carbs_g: 1.5, fat_g: 0.5,
-        micronutrients: { calcium_mg: 200, zinc_mg: 0.5, vitamin_b12_mcg: 0.5 } },
+        micronutrients: { iron_mg: 0.3, calcium_mg: 150, magnesium_mg: 20, vitamin_b12_mcg: 0.2, zinc_mg: 0.2, potassium_mg: 150 } },
       { name: '200 ml leche entera', calories: 130, protein_g: 6.4, carbs_g: 9.2, fat_g: 7.4,
-        micronutrients: { calcium_mg: 240, potassium_mg: 300, vitamin_b12_mcg: 0.9, magnesium_mg: 23, vitamin_d_mcg: 0.1 } },
+        micronutrients: { iron_mg: 0.06, calcium_mg: 240, magnesium_mg: 22, vitamin_d_mcg: 0.1, vitamin_b12_mcg: 0.9, zinc_mg: 0.8, potassium_mg: 300, vitamin_c_mg: 2 } },
       { name: '100 ml clara de huevo', calories: 46, protein_g: 10.7, carbs_g: 0, fat_g: 0.1,
-        micronutrients: { potassium_mg: 170, magnesium_mg: 10 } },
+        micronutrients: { iron_mg: 0.1, calcium_mg: 7, magnesium_mg: 11, vitamin_b12_mcg: 0.1, potassium_mg: 160 } },
     ],
   },
   {
@@ -213,9 +213,9 @@ const MEAL_TEMPLATES: {
     },
     ingredients: [
       { name: 'Café con leche (100 ml leche entera)', calories: 65, protein_g: 3.3, carbs_g: 4.7, fat_g: 3.5,
-        micronutrients: { calcium_mg: 120, potassium_mg: 165, vitamin_b12_mcg: 0.45, magnesium_mg: 12 } },
+        micronutrients: { iron_mg: 0.05, calcium_mg: 122, magnesium_mg: 18, vitamin_d_mcg: 0.05, vitamin_b12_mcg: 0.45, zinc_mg: 0.4, potassium_mg: 199, vitamin_c_mg: 1 } },
       { name: '1 plátano (120 g)', calories: 108, protein_g: 1.2, carbs_g: 27.4, fat_g: 0.5,
-        micronutrients: { potassium_mg: 465, vitamin_c_mg: 11.4, magnesium_mg: 36, iron_mg: 0.3 } },
+        micronutrients: { iron_mg: 0.3, calcium_mg: 6, magnesium_mg: 32, zinc_mg: 0.18, potassium_mg: 430, vitamin_c_mg: 10.4 } },
     ],
   },
   {
@@ -230,9 +230,9 @@ const MEAL_TEMPLATES: {
     },
     ingredients: [
       { name: '30 g whey chocolate', calories: 111, protein_g: 22.8, carbs_g: 1.4, fat_g: 1.4,
-        micronutrients: { calcium_mg: 150, iron_mg: 0.5, zinc_mg: 0.5, vitamin_b12_mcg: 0.5 } },
+        micronutrients: { iron_mg: 0.7, calcium_mg: 120, magnesium_mg: 25, vitamin_b12_mcg: 0.2, zinc_mg: 0.3, potassium_mg: 180 } },
       { name: '200 ml leche entera', calories: 128, protein_g: 6.2, carbs_g: 9.4, fat_g: 7.2,
-        micronutrients: { calcium_mg: 240, potassium_mg: 300, vitamin_b12_mcg: 0.9, magnesium_mg: 24, vitamin_d_mcg: 0.1 } },
+        micronutrients: { iron_mg: 0.06, calcium_mg: 240, magnesium_mg: 22, vitamin_d_mcg: 0.1, vitamin_b12_mcg: 0.9, zinc_mg: 0.8, potassium_mg: 300, vitamin_c_mg: 2 } },
     ],
   },
 ]
@@ -350,8 +350,12 @@ function AddFoodForm({
         micro[k] = Math.round(((micro[k] ?? 0) + v) * 100) / 100
       }
     }
+    // Si se desmarcó algo, la descripción lista solo lo que se tomó (la usa el informe de IA)
+    const description = unchecked.size === 0
+      ? templatePanel.desc
+      : `${templatePanel.label}: ${active.map((i) => i.name).join(' + ')}`
     setMeal(templatePanel.meal)
-    setDesc(templatePanel.desc)
+    setDesc(description)
     setCals(String(cal))
     setProteinG(String(prot))
     setCarbsG(String(carbs))
@@ -359,7 +363,7 @@ function AddFoodForm({
     setWeightG('')
     setUsedAI(false)
     setMicronutrients(Object.keys(micro).length ? micro : null)
-    setTemplateDesc(templatePanel.desc)
+    setTemplateDesc(description)
     setTemplatePanel(null)
     setUnchecked(new Set())
   }
