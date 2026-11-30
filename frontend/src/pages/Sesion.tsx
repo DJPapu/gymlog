@@ -22,6 +22,69 @@ export default function Sesion() {
   const [finishing, setFinishing] = useState(false)
   const [showCelebration, setShowCelebration] = useState(false)
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
+  const [showAddExercise, setShowAddExercise] = useState(false)
+  const [addSearch, setAddSearch] = useState('')
+
+  const allExercises = useLiveQuery(() => db.exercises.filter((e) => !e.deleted_at).toArray(), [])
+
+  async function addAdHocExercise(exerciseId: string) {
+    if (!sessionId || !session) return
+    const now = new Date().toISOString()
+    const position = sessionExercises?.length ?? 0
+    const seId = crypto.randomUUID()
+
+    let rde = null
+    if (session.routine_day_id) {
+      rde = await db.routine_day_exercises
+        .filter((r) => r.routine_day_id === session.routine_day_id! && r.exercise_id === exerciseId && !r.deleted_at)
+        .first()
+    }
+
+    const targetSets = rde?.target_sets ?? 3
+
+    await db.session_exercises.add({
+      id: seId,
+      session_id: sessionId,
+      exercise_id: exerciseId,
+      position,
+      notes: null,
+      updated_at: now,
+      deleted_at: null,
+    })
+
+    for (let i = 0; i < targetSets; i++) {
+      await db.sets.add({
+        id: crypto.randomUUID(),
+        session_exercise_id: seId,
+        set_index: i,
+        is_warmup: false,
+        planned_reps: rde?.rep_max ?? null,
+        planned_weight_kg: rde?.target_weight_kg ?? null,
+        reps: rde?.rep_max ?? null,
+        weight_kg: rde?.target_weight_kg ?? null,
+        rpe: null,
+        completed: false,
+        notes: null,
+        duration_min: null,
+        updated_at: now,
+        deleted_at: null,
+      })
+    }
+
+    await db.outbox.add({
+      table: 'session_exercises',
+      record_id: seId,
+      op: 'upsert',
+      payload: {
+        id: seId, session_id: sessionId, exercise_id: exerciseId,
+        position, notes: null, updated_at: now, deleted_at: null,
+      },
+      ts: now,
+    })
+
+    setShowAddExercise(false)
+    setAddSearch('')
+  }
 
   // Auto-guardado cada 2 minutos mientras la sesión está activa
   useEffect(() => {
@@ -136,6 +199,54 @@ export default function Sesion() {
         {sessionExercises?.map((se: SessionExercise) => (
           <ExerciseCard key={se.id} sessionExercise={se} sessionId={sessionId!} routineDayId={session.routine_day_id ?? null} isEditing={isEditing} userId={session.user_id} />
         ))}
+
+        {/* Añadir ejercicio ad-hoc */}
+        {!showAddExercise ? (
+          <button
+            onClick={() => setShowAddExercise(true)}
+            className="w-full py-3 border-2 border-dashed border-gray-200 rounded-2xl text-sm text-gray-400 hover:border-indigo-400 hover:text-indigo-500 transition-colors"
+          >
+            + Añadir ejercicio
+          </button>
+        ) : (
+          <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <input
+                autoFocus
+                value={addSearch}
+                onChange={(e) => setAddSearch(e.target.value)}
+                placeholder="Buscar ejercicio..."
+                className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <button
+                onClick={() => { setShowAddExercise(false); setAddSearch('') }}
+                className="text-gray-400 px-2 min-h-[44px] text-lg"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="max-h-60 overflow-y-auto divide-y divide-gray-50">
+              {allExercises
+                ?.filter((e) => {
+                  if (!addSearch.trim()) return true
+                  const q = addSearch.toLowerCase()
+                  return e.name.toLowerCase().includes(q) || (e.primary_muscle?.toLowerCase() ?? '').includes(q)
+                })
+                .map((ex) => (
+                  <button
+                    key={ex.id}
+                    onClick={() => addAdHocExercise(ex.id)}
+                    className="w-full text-left px-3 py-2.5 hover:bg-indigo-50 transition-colors"
+                  >
+                    <p className="text-sm font-medium text-gray-900">{ex.name}</p>
+                    {ex.primary_muscle && (
+                      <p className="text-xs text-gray-400 capitalize">{ex.primary_muscle}</p>
+                    )}
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
