@@ -147,15 +147,20 @@ function MacroBar({
 
 // ── Meal templates ────────────────────────────────────────────────────────────
 
+type TemplateIngredient = {
+  name: string
+  calories: number; protein_g: number; carbs_g: number; fat_g: number
+  micronutrients?: Record<string, number>
+}
+
 const MEAL_TEMPLATES: {
   label: string; desc: string; meal: Meal
   calories: number; protein_g: number; carbs_g: number; fat_g: number
   micronutrients?: Record<string, number>
+  ingredients: TemplateIngredient[]
 }[] = [
   {
     label: 'Desayuno',
-    // Café 180 ml + leche entera 70 ml + 2 huevos revueltos + 28 g pechuga de pollo asada
-    // (etiqueta: 125 kcal/26,8 g prot por 100 g) + 23 g queso Edam 40% (321 kcal/100 g) + ~50 g arándanos
     desc: 'Desayuno habitual (café con leche, 2 huevos, pollo, queso Edam, arándanos)',
     meal: 'desayuno',
     calories: 344, protein_g: 30, carbs_g: 11.4, fat_g: 19.3,
@@ -164,11 +169,21 @@ const MEAL_TEMPLATES: {
       vitamin_d_mcg: 2.3, vitamin_b12_mcg: 1.75,
       zinc_mg: 2.9, potassium_mg: 490, vitamin_c_mg: 5.5,
     },
+    ingredients: [
+      { name: 'Café con leche (70 ml leche entera)', calories: 50, protein_g: 1.7, carbs_g: 3.3, fat_g: 2.6,
+        micronutrients: { calcium_mg: 85, potassium_mg: 100, vitamin_b12_mcg: 0.35 } },
+      { name: '2 huevos revueltos', calories: 158, protein_g: 14.6, carbs_g: 0.7, fat_g: 11.0,
+        micronutrients: { iron_mg: 1.8, vitamin_d_mcg: 2.2, vitamin_b12_mcg: 1.1, zinc_mg: 1.3, potassium_mg: 170, magnesium_mg: 15 } },
+      { name: '28 g pechuga de pollo asada', calories: 35, protein_g: 7.5, carbs_g: 0, fat_g: 0.4,
+        micronutrients: { zinc_mg: 0.5, potassium_mg: 100, magnesium_mg: 8 } },
+      { name: '23 g queso Edam 40%', calories: 74, protein_g: 5.8, carbs_g: 0.4, fat_g: 5.3,
+        micronutrients: { calcium_mg: 170, zinc_mg: 0.9, vitamin_b12_mcg: 0.25, potassium_mg: 30, magnesium_mg: 5 } },
+      { name: '50 g arándanos', calories: 27, protein_g: 0.4, carbs_g: 7.0, fat_g: 0,
+        micronutrients: { vitamin_c_mg: 5.5, potassium_mg: 60, iron_mg: 0.3, magnesium_mg: 3 } },
+    ],
   },
   {
     label: 'Batido Proteico',
-    // 1 cacito (35 g) whey isolate CFM (etiqueta: 134 kcal, 31,5 g prot) + 200 ml leche entera
-    // + 100 ml clara de huevo
     desc: 'Batido proteico (35 g whey isolate + 200 ml leche entera + 100 ml claras)',
     meal: 'snack',
     calories: 310, protein_g: 48.6, carbs_g: 10.7, fat_g: 8,
@@ -177,10 +192,17 @@ const MEAL_TEMPLATES: {
       vitamin_d_mcg: 0.1, vitamin_b12_mcg: 1.2,
       zinc_mg: 1.0, potassium_mg: 610, vitamin_c_mg: 2,
     },
+    ingredients: [
+      { name: '35 g whey isolate CFM', calories: 134, protein_g: 31.5, carbs_g: 1.5, fat_g: 0.5,
+        micronutrients: { calcium_mg: 200, zinc_mg: 0.5, vitamin_b12_mcg: 0.5 } },
+      { name: '200 ml leche entera', calories: 130, protein_g: 6.4, carbs_g: 9.2, fat_g: 7.4,
+        micronutrients: { calcium_mg: 240, potassium_mg: 300, vitamin_b12_mcg: 0.9, magnesium_mg: 23, vitamin_d_mcg: 0.1 } },
+      { name: '100 ml clara de huevo', calories: 46, protein_g: 10.7, carbs_g: 0, fat_g: 0.1,
+        micronutrients: { potassium_mg: 170, magnesium_mg: 10 } },
+    ],
   },
   {
     label: 'Merienda',
-    // 100 ml café + 100 ml leche entera + 1 plátano mediano (~120 g sin piel)
     desc: 'Café con leche (100 ml café + 100 ml leche entera) + 1 plátano',
     meal: 'snack',
     calories: 173, protein_g: 4.5, carbs_g: 32.1, fat_g: 4,
@@ -189,11 +211,15 @@ const MEAL_TEMPLATES: {
       vitamin_d_mcg: 0.05, vitamin_b12_mcg: 0.45,
       zinc_mg: 0.6, potassium_mg: 630, vitamin_c_mg: 11.4,
     },
+    ingredients: [
+      { name: 'Café con leche (100 ml leche entera)', calories: 65, protein_g: 3.3, carbs_g: 4.7, fat_g: 3.5,
+        micronutrients: { calcium_mg: 120, potassium_mg: 165, vitamin_b12_mcg: 0.45, magnesium_mg: 12 } },
+      { name: '1 plátano (120 g)', calories: 108, protein_g: 1.2, carbs_g: 27.4, fat_g: 0.5,
+        micronutrients: { potassium_mg: 465, vitamin_c_mg: 11.4, magnesium_mg: 36, iron_mg: 0.3 } },
+    ],
   },
   {
     label: 'Batido Chocolate',
-    // 30 g whey (etiqueta por 100 g: 370 kcal, 76 g prot, 4,7 g grasa, 4,6 g HC)
-    // + 200 ml leche entera
     desc: 'Batido de chocolate proteico (30 g whey chocolate + 200 ml leche entera)',
     meal: 'snack',
     calories: 239, protein_g: 29, carbs_g: 10.8, fat_g: 8.6,
@@ -202,6 +228,12 @@ const MEAL_TEMPLATES: {
       vitamin_d_mcg: 0.1, vitamin_b12_mcg: 1.1,
       zinc_mg: 1.1, potassium_mg: 480, vitamin_c_mg: 2,
     },
+    ingredients: [
+      { name: '30 g whey chocolate', calories: 111, protein_g: 22.8, carbs_g: 1.4, fat_g: 1.4,
+        micronutrients: { calcium_mg: 150, iron_mg: 0.5, zinc_mg: 0.5, vitamin_b12_mcg: 0.5 } },
+      { name: '200 ml leche entera', calories: 128, protein_g: 6.2, carbs_g: 9.4, fat_g: 7.2,
+        micronutrients: { calcium_mg: 240, potassium_mg: 300, vitamin_b12_mcg: 0.9, magnesium_mg: 24, vitamin_d_mcg: 0.1 } },
+    ],
   },
 ]
 
@@ -292,23 +324,44 @@ function AddFoodForm({
   const [photo2, setPhoto2] = useState<File | null>(null)
   const [usedAI, setUsedAI] = useState(false)
   const [micronutrients, setMicronutrients] = useState<Record<string, number> | null>(null)
-  // Descripción de la plantilla aplicada: si el usuario la cambia, sus micronutrientes ya no valen
   const [templateDesc, setTemplateDesc] = useState<string | null>(null)
+  const [templatePanel, setTemplatePanel] = useState<typeof MEAL_TEMPLATES[0] | null>(null)
+  const [unchecked, setUnchecked] = useState<Set<number>>(new Set())
 
   const hasPhotos = photo1 !== null || photo2 !== null
   const canEstimate = hasPhotos || desc.trim().length > 0
 
-  function applyTemplate(t: typeof MEAL_TEMPLATES[0]) {
-    setMeal(t.meal)
-    setDesc(t.desc)
-    setCals(String(t.calories))
-    setProteinG(String(t.protein_g))
-    setCarbsG(String(t.carbs_g))
-    setFatG(String(t.fat_g))
+  function openTemplatePanel(t: typeof MEAL_TEMPLATES[0]) {
+    setTemplatePanel(t)
+    setUnchecked(new Set())
+  }
+
+  function applyFromPanel() {
+    if (!templatePanel) return
+    const active = templatePanel.ingredients.filter((_, i) => !unchecked.has(i))
+    const r1 = (n: number) => Math.round(n * 10) / 10
+    const cal = Math.round(active.reduce((s, i) => s + i.calories, 0))
+    const prot = r1(active.reduce((s, i) => s + i.protein_g, 0))
+    const carbs = r1(active.reduce((s, i) => s + i.carbs_g, 0))
+    const fat = r1(active.reduce((s, i) => s + i.fat_g, 0))
+    const micro: Record<string, number> = {}
+    for (const ing of active) {
+      for (const [k, v] of Object.entries(ing.micronutrients ?? {})) {
+        micro[k] = Math.round(((micro[k] ?? 0) + v) * 100) / 100
+      }
+    }
+    setMeal(templatePanel.meal)
+    setDesc(templatePanel.desc)
+    setCals(String(cal))
+    setProteinG(String(prot))
+    setCarbsG(String(carbs))
+    setFatG(String(fat))
     setWeightG('')
     setUsedAI(false)
-    setMicronutrients(t.micronutrients ?? null)
-    setTemplateDesc(t.desc)
+    setMicronutrients(Object.keys(micro).length ? micro : null)
+    setTemplateDesc(templatePanel.desc)
+    setTemplatePanel(null)
+    setUnchecked(new Set())
   }
 
   async function estimate() {
@@ -387,13 +440,77 @@ function AddFoodForm({
         {MEAL_TEMPLATES.map((t) => (
           <button
             key={t.label}
-            onClick={() => applyTemplate(t)}
-            className="text-xs px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:bg-indigo-200 transition-colors font-medium"
+            onClick={() => openTemplatePanel(t)}
+            className={`text-xs px-3 py-1 rounded-full transition-colors font-medium ${
+              templatePanel?.label === t.label
+                ? 'bg-indigo-600 text-white'
+                : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:bg-indigo-200'
+            }`}
           >
             ⚡ {t.label}
           </button>
         ))}
       </div>
+
+      {/* Ingredient panel */}
+      {templatePanel && (
+        <div className="border border-indigo-100 bg-indigo-50/40 rounded-2xl p-3 space-y-1.5">
+          <p className="text-xs font-semibold text-indigo-700 mb-2">{templatePanel.label} — desmarca lo que no hayas tomado</p>
+          {templatePanel.ingredients.map((ing, i) => {
+            const active = !unchecked.has(i)
+            return (
+              <label key={i} className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={() => setUnchecked((prev) => {
+                    const next = new Set(prev)
+                    next.has(i) ? next.delete(i) : next.add(i)
+                    return next
+                  })}
+                  className="accent-indigo-600 w-4 h-4 shrink-0"
+                />
+                <span className={`text-xs flex-1 ${active ? 'text-gray-700' : 'line-through text-gray-400'}`}>
+                  {ing.name}
+                </span>
+                <span className={`text-xs tabular-nums shrink-0 ${active ? 'text-gray-500' : 'text-gray-300'}`}>
+                  {ing.calories} kcal
+                </span>
+              </label>
+            )
+          })}
+          {/* Live totals */}
+          {(() => {
+            const active = templatePanel.ingredients.filter((_, i) => !unchecked.has(i))
+            const cal = Math.round(active.reduce((s, i) => s + i.calories, 0))
+            const prot = Math.round(active.reduce((s, i) => s + i.protein_g, 0) * 10) / 10
+            const carbs = Math.round(active.reduce((s, i) => s + i.carbs_g, 0) * 10) / 10
+            const fat = Math.round(active.reduce((s, i) => s + i.fat_g, 0) * 10) / 10
+            return (
+              <div className="border-t border-indigo-100 pt-2 mt-1">
+                <p className="text-xs text-gray-600 font-semibold">
+                  Total: <span className="text-gray-900">{cal} kcal</span>
+                  <span className="font-normal text-gray-500 ml-2">{prot}g prot · {carbs}g HC · {fat}g grasa</span>
+                </p>
+              </div>
+            )
+          })()}
+          <div className="flex gap-2 pt-1">
+            <button
+              onClick={() => { setTemplatePanel(null); setUnchecked(new Set()) }}
+              className="flex-1 text-xs py-1.5 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-100"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={applyFromPanel}
+              className="flex-1 text-xs py-1.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500"
+            >
+              Usar estos valores
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Date — solo visible si difiere del día actual */}
       <div className="flex items-center gap-2">
