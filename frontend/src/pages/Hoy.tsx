@@ -74,6 +74,22 @@ export default function Hoy() {
 
   async function handleStart() {
     if (!nextDay || !user) return
+    // 1) Si ya hay una sesión sin terminar, continuarla en vez de crear otra
+    if (sessionInProgress) {
+      navigate(`/sesion/${sessionInProgress.id}`)
+      return
+    }
+    // 2) Si este mismo día de la rutina ya se hizo hoy, confirmar antes de duplicarlo
+    const todayStart = new Date(new Date().setHours(0, 0, 0, 0)).getTime()
+    const doneToday = await db.sessions
+      .filter((s) => !s.deleted_at && !!s.ended_at && s.routine_day_id === nextDay.id
+        && new Date(s.started_at).getTime() >= todayStart)
+      .first()
+    if (doneToday && !window.confirm(
+      `Ya has hecho "${nextDay.name}" hoy. Para corregirla usa ✏️ en Progreso.\n\n¿Empezar otra sesión igualmente?`,
+    )) {
+      return
+    }
     setStarting(true)
     try {
       const sessionId = await startSession(nextDay.id, user.id)
