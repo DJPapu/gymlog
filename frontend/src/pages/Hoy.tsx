@@ -24,27 +24,35 @@ export default function Hoy() {
   // Sesión en curso: solo se muestra si la sesión sin terminar empezó HOY.
   // Esto evita que sesiones huérfanas de días anteriores aparezcan como "en curso"
   // en días en los que el usuario no ha pulsado Comenzar.
+  // OJO: no filtrar por user_id. La app es de un solo usuario y el id local
+  // ('local-user-dev') no coincide con el del servidor: cuando una sesión llega
+  // (o se sobrescribe) desde el servidor trae el user_id real y el filtro la ocultaba,
+  // así que desaparecía el botón de "continuar".
   const sessionInProgress = useLiveQuery(
     () => {
-      const uid = user?.id ?? ''
       const todayISO = new Date(new Date().setHours(0, 0, 0, 0)).toISOString()
       return db.sessions
-        .filter((s) => s.user_id === uid && !s.ended_at && !s.deleted_at && s.started_at >= todayISO)
-        .first()
+        .filter((s) => !s.ended_at && !s.deleted_at && new Date(s.started_at).toISOString() >= todayISO)
+        .toArray()
+        .then((list) => {
+          // Si hubiera varias, la más reciente
+          list.sort((a, b) => (b.started_at > a.started_at ? 1 : -1))
+          return list[0] ?? null
+        })
     },
-    [user?.id],
+    [],
   )
 
   const lastSession = useLiveQuery(
     () =>
       db.sessions
-        .filter((s) => s.user_id === (user?.id ?? '') && !!s.ended_at && !s.deleted_at)
+        .filter((s) => !!s.ended_at && !s.deleted_at)
         .toArray()
         .then((list) => {
-          list.sort((a, b) => (b.started_at > a.started_at ? 1 : -1))
+          list.sort((a, b) => (new Date(b.started_at).getTime() - new Date(a.started_at).getTime()))
           return list[0] ?? null
         }),
-    [user?.id],
+    [],
   )
 
   // Determinar el siguiente día de la rutina

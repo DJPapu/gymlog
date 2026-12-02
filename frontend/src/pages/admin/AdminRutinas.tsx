@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth'
 export default function AdminRutinas() {
   const { user } = useAuth()
   const routines = useLiveQuery(
-    () => db.routines.filter((r) => r.user_id === (user?.id ?? '') && !r.deleted_at).toArray(),
+    () => db.routines.filter((r) => !r.deleted_at).toArray(),
     [user?.id]
   )
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -26,7 +26,7 @@ export default function AdminRutinas() {
     const now = new Date().toISOString()
     if (!currentlyActive) {
       // Deactivate all others first
-      const all = await db.routines.filter((r) => r.user_id === (user?.id ?? '') && !r.deleted_at && r.is_active).toArray()
+      const all = await db.routines.filter((r) => !r.deleted_at && r.is_active).toArray()
       for (const r of all) {
         await db.routines.update(r.id, { is_active: false, updated_at: now })
         await db.outbox.add({ table: 'routines', record_id: r.id, op: 'upsert', payload: { ...r, is_active: false, updated_at: now }, ts: now })
