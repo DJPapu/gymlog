@@ -31,6 +31,12 @@ export const DAILY_SUPPLEMENTS: DailySupplement[] = [
     nutrients: {},
     extras: ['Omega-3 600 mg (EPA 360 mg + DHA 240 mg)'],
   },
+  {
+    name: 'Vitamina D3 + K2',
+    dose: '1 comprimido',
+    nutrients: { vitamin_d_mcg: 100 }, // 4.000 UI
+    extras: ['Vit. K2 100 µg'],
+  },
 ]
 
 /** Suma diaria de los aportes de todos los suplementos (por clave de micronutriente). */

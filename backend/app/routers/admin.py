@@ -33,6 +33,7 @@ DAILY_SUPPLEMENTS = [
     "L-teanina (2 cápsulas): L-teanina 800 mg, vitamina B6 1 mg, piperina 2 mg",
     "Omega-3 aceite de pescado (2 perlas): 2000 mg de aceite, omega-3 600 mg "
     "(EPA 360 mg, DHA 240 mg)",
+    "Vitamina D3 + K2 (1 comprimido): vitamina D3 100 µg (4.000 UI), vitamina K2 100 µg",
 ]
 
 DB = Annotated[Session, Depends(get_db)]
